@@ -6,7 +6,7 @@ import { config } from "./config.js";
 import { createApp } from "./app.js";
 import { world } from "./fleet/world.js";
 import { ragIndex } from "./rag/retriever.js";
-import { resolveProvider } from "./config.js";
+import { providerChain } from "./config.js";
 import { hub } from "./events/hub.js";
 import type { ServiceHealth } from "@sentinel/shared";
 
@@ -23,8 +23,8 @@ setInterval(() => {
 }, 4000).unref?.();
 
 app.listen(config.port, () => {
-  const provider = resolveProvider();
+  const chain = providerChain();
   console.log(`[sentinel] API listening on http://localhost:${config.port}`);
-  console.log(`[sentinel] agent brain chain: ${provider.label} · ${provider.model}${process.env.GROQ_API_KEY ? " → Groq" : ""} → Sentinel Engine`);
+  console.log(`[sentinel] brain chain: ${chain.map((c) => `${c.label} (${c.model})`).join(" → ")}`);
   console.log(`[sentinel] execution mode: ${config.executionMode}`);
 });
