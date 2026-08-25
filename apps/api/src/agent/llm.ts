@@ -97,9 +97,12 @@ export class OpenAICompatAdapter implements LLMAdapter {
 
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
+      // Permanent exhaustion (quota/billing): fail over immediately —
+      // retrying cannot succeed and would stall the investigation.
+      const permanent = res.status === 429 && /quota|billing/i.test(errText);
       // Transient upstream pressure (rate limits, load shedding): back off
       // once honoring Retry-After when present, then give up.
-      if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+      if ((res.status === 429 || res.status >= 500) && attempt === 0 && !permanent) {
         const ra = Number(res.headers.get("retry-after") ?? "");
         const waitMs = Math.min(Number.isFinite(ra) ? ra * 1000 : 6000, 22_000);
         await new Promise((r) => setTimeout(r, waitMs));

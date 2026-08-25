@@ -109,8 +109,10 @@ export const pipeline = {
     }
 
     const proposal = outcome.proposal;
-    // Attach safety analysis so the UI can render the verdict immediately.
+    // Safety analysis travels WITH the proposal so the approver sees the
+    // verdict before deciding — not only after execution.
     const safety = analyzeScript(proposal.fix.script);
+    proposal.safety = safety;
     if (safety.verdict === "block") {
       // The agent proposed something hostile — refuse to surface it for approval.
       incidentStore.setStatus(incidentId, "failed");

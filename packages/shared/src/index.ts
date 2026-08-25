@@ -110,6 +110,8 @@ export interface Proposal {
   evidence: EvidenceRef[];
   runbookRefs: { path: string; section: string; score: number }[];
   fix: ProposedFix;
+  /** Static safety analysis of fix.script — computed before the human decides. */
+  safety?: SafetyReport;
   reasoningModel: string;     // "sentinel-engine@1" | "gpt-4o" | "claude-…"
   createdAt: string;
 }
@@ -203,6 +205,17 @@ export interface ServerEvent<T = unknown> {
   data: T;
   ts: string;
 }
+
+/** Discriminated union — lets clients switch on `event` with full narrowing. */
+export type SentinelEvent =
+  | { event: "incident.created"; data: IncidentCreatedEvent; ts: string }
+  | { event: "incident.updated"; data: IncidentUpdatedEvent; ts: string }
+  | { event: "agent.step"; data: AgentStepEvent; ts: string }
+  | { event: "proposal.ready"; data: ProposalReadyEvent; ts: string }
+  | { event: "execution.line"; data: ExecutionLineEvent; ts: string }
+  | { event: "execution.done"; data: ExecutionDoneEvent; ts: string }
+  | { event: "fleet.tick"; data: FleetTickEvent; ts: string }
+  | { event: "hello"; data: Record<string, never>; ts: string };
 
 export interface IncidentCreatedEvent { incident: Incident }
 export interface IncidentUpdatedEvent { incident: Incident }

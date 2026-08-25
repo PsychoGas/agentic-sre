@@ -1,0 +1,94 @@
+@import "@fontsource/chakra-petch/500.css";
+@import "@fontsource/chakra-petch/600.css";
+@import "@fontsource/chakra-petch/700.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "tailwindcss";
+
+/*
+ * SENTINEL design system — "phosphor watch floor".
+ * Deep indigo-charcoal field, amber CRT signal color, steel structure.
+ * Green/red are reserved for semantic state only, never brand.
+ */
+@theme {
+  --color-ink: #0b0d12;            /* page field */
+  --color-abyss: #07080c;          /* deepest recesses, terminal wells */
+  --color-panel: #12151d;          /* raised surface */
+  --color-panel-2: #171b25;        /* raised+hover */
+  --color-line: #232836;           /* hairline */
+  --color-line-2: #2e3547;         /* emphasized hairline */
+
+  --color-fog: #9aa3b5;            /* secondary text */
+  --color-dim: #5c6478;            /* tertiary text */
+  --color-snow: #e8eaf0;           /* primary text */
+
+  --color-phosphor: #ffae3d;       /* the signal — amber CRT */
+  --color-phosphor-deep: #b97a1e;
+  --color-phosphor-wash: rgba(255, 174, 61, 0.08);
+
+  --color-ok: #3ecf8e;             /* semantic only */
+  --color-critical: #f4564e;       /* semantic only */
+  --color-info: #6ea8fe;           /* semantic only */
+
+  --font-display: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --tracking-panel: 0.22em;        /* eyebrow / legend tracking */
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-ink text-snow font-body antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--color-phosphor);
+  color: #0b0d12;
+}
+
+/* Fine blueprint grid — the watch-floor substrate */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(46, 53, 71, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(46, 53, 71, 0.16) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Amber scan-glow used sparingly on live elements */
+.phosphor-text {
+  color: var(--color-phosphor);
+  text-shadow: 0 0 18px rgba(255, 174, 61, 0.35);
+}
+
+/* Terminal caret blink for the hero console */
+.caret-blink::after {
+  content: "▋";
+  margin-left: 2px;
+  color: var(--color-phosphor);
+  animation: caret 1.1s steps(1) infinite;
+}
+@keyframes caret {
+  50% { opacity: 0; }
+}
+
+/* Reduced motion: kill decorative loops, keep layout stable */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .caret-blink::after { animation: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Thin scrollbars in panels/terminals */
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--color-line-2); border-radius: 8px; }
+*::-webkit-scrollbar-thumb:hover { background: var(--color-dim); }

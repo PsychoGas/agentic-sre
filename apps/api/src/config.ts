@@ -29,7 +29,7 @@ export interface ProviderConfig {
 }
 
 export const config = {
-  port: Number(process.env.PORT ?? 8787),
+  port: Number(process.env.PORT ?? 8791),
   /** auto = best available provider; explicit values pin one. */
   providerPref: (process.env.SENTINEL_LLM ?? "auto").toLowerCase(),
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-flash-latest",
