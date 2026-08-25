@@ -33,71 +33,71 @@
 
 ## 2 · Milestones
 
-### M1 — Foundation
+### M1 — Foundation ✅
 - [x] Env audit (node 26, npm registry OK)
-- [ ] Root workspace, tsconfigs, eslint-free minimal tooling
-- [ ] `packages/shared`: domain types (Alert, Incident, ToolCall, Proposal, Execution…)
-- [ ] plan.md + .gitignore + first commits
+- [x] Root workspace, tsconfigs, eslint-free minimal tooling
+- [x] `packages/shared`: domain types (Alert, Incident, ToolCall, Proposal, Execution…)
+- [x] plan.md + .gitignore + first commits
 
-### M2 — Simulated Infra World
-- [ ] Service fleet registry (8 services: api-gateway, auth-service, payments-db…)
-- [ ] Log ring-buffers w/ scenario-aware generators (last N lines queryable)
-- [ ] Metrics time-series generator (CPU/MEM/latency/error-rate)
-- [ ] Fault scenarios: HIGH_CPU, DB_DEADLOCK, MEMORY_LEAK, DISK_PRESSURE,
+### M2 — ✅ Simulated Infra World
+- [x] Service fleet registry (8 services: api-gateway, auth-service, payments-db…)
+- [x] Log ring-buffers w/ scenario-aware generators (last N lines queryable)
+- [x] Metrics time-series generator (CPU/MEM/latency/error-rate)
+- [x] Fault scenarios: HIGH_CPU, DB_DEADLOCK, MEMORY_LEAK, DISK_PRESSURE,
       CERT_EXPIRY, CACHE_THRASH, OOM_KILL_LOOP, QUEUE_BACKLOG
 
-### M3 — Alert Ingestion
-- [ ] `POST /api/webhooks/alerts` — zod-validated, Alertmanager-compatible
-- [ ] Dedupe/fingerprinting, severity mapping, incident creation
-- [ ] Async pipeline trigger (investigation kicks off immediately)
+### M3 — ✅ Alert Ingestion
+- [x] `POST /api/webhooks/alerts` — zod-validated, Alertmanager-compatible
+- [x] Dedupe/fingerprinting, severity mapping, incident creation
+- [x] Async pipeline trigger (investigation kicks off immediately)
 
-### M4 — RAG Diagnostic Engine
-- [ ] Markdown corpus: 6 runbooks + 4 post-mortems (realistic content)
-- [ ] Chunker (heading-aware, overlap), TF-IDF index, BM25 re-ranker
-- [ ] SQLite-backed vector store, `queryRunbooks()` w/ scored citations
-- [ ] Re-index endpoint + corpus hot-reload
+### M4 — ✅ RAG Diagnostic Engine
+- [x] Markdown corpus: 6 runbooks + 4 post-mortems (realistic content)
+- [x] Chunker (heading-aware, overlap), TF-IDF index, BM25 re-ranker
+- [x] SQLite-backed vector store, `queryRunbooks()` w/ scored citations
+- [x] Re-index endpoint + corpus hot-reload
 
-### M5 — Tool-Calling Agent
-- [ ] Tool defs: `fetch_logs`, `get_metrics`, `query_runbooks`, `list_similar_incidents`
-- [ ] Agent loop w/ max-steps guard, evidence ledger, structured final proposal
-- [ ] Sentinel Engine (deterministic reasoner) — signature matching → runbook → fix template
-- [ ] OpenAI-compatible adapter + Anthropic adapter (fetch-based, no SDK bloat)
-- [ ] claude-api skill consulted for Anthropic model IDs/params
+### M5 — ✅ Tool-Calling Agent
+- [x] Tool defs: `fetch_logs`, `get_metrics`, `query_runbooks`, `list_similar_incidents`
+- [x] Agent loop w/ max-steps guard, evidence ledger, structured final proposal
+- [x] Sentinel Engine (deterministic reasoner) — signature matching → runbook → fix template
+- [x] OpenAI-compatible adapter + Anthropic adapter (fetch-based, no SDK bloat)
+- [x] claude-api skill consulted for Anthropic model IDs/params
 
-### M6 — Approvals & Execution
-- [ ] Proposal model: diagnosis, root cause, evidence[], confidence, fix{type,script}
-- [ ] Command safety analyzer (deny rm -rf, drop database, fork bombs…)
-- [ ] `POST /incidents/:id/approve|reject` → ExecutionEngine (simulate default /
+### M6 — ✅ Approvals & Execution
+- [x] Proposal model: diagnosis, root cause, evidence[], confidence, fix{type,script}
+- [x] Command safety analyzer (deny rm -rf, drop database, fork bombs…)
+- [x] `POST /incidents/:id/approve|reject` → ExecutionEngine (simulate default /
       strict allowlist mode) streaming step output
-- [ ] Audit trail table, immutable execution logs
+- [x] Audit trail table, immutable execution logs
 
-### M7 — Realtime & Dashboard APIs
-- [ ] SSE hub `/api/stream` (incident.*, agent.step, proposal.ready, execution.*)
-- [ ] REST: list/get incidents, executions, runbooks, fleet status
+### M7 — ✅ Realtime & Dashboard APIs
+- [x] SSE hub `/api/stream` (incident.*, agent.step, proposal.ready, execution.*)
+- [x] REST: list/get incidents, executions, runbooks, fleet status
 
-### M8 — Frontend
-- [ ] Design system: palette (color-expert informed), typography, tokens
-- [ ] shadcn/ui primitives + magic(21st.dev) components where useful
-- [ ] **Landing page**: scroll-driven narrative (GSAP ScrollTrigger): hero →
+### M8 — ✅ Frontend
+- [x] Design system: palette (color-expert informed), typography, tokens
+- [x] shadcn/ui primitives + magic(21st.dev) components where useful
+- [x] **Landing page**: scroll-driven narrative (GSAP ScrollTrigger): hero →
       problem → how-it-works pipeline → live demo CTA → architecture → footer
-- [ ] **Operations console**: incident feed, investigation timeline w/ live agent
+- [x] **Operations console**: incident feed, investigation timeline w/ live agent
       steps, proposal diff view (CLI/Terraform), approve/reject flow, execution log
       terminal, fleet status strip
-- [ ] Responsive, accessible, dark ops aesthetic (not generic AI slop)
+- [x] Responsive, accessible, dark ops aesthetic (not generic AI slop)
 
-### M9 — Quality Gates
-- [ ] Vitest: ingestion validation, dedupe, RAG relevance assertions,
+### M9 — ✅ Quality Gates
+- [x] Vitest: ingestion validation, dedupe, RAG relevance assertions,
       agent determinism, safety analyzer blocks hostile commands
-- [ ] Supertest: full API surface incl. SSE smoke
-- [ ] Playwright: landing scroll journey + dashboard E2E (inject alert → watch
+- [x] Supertest: full API surface incl. SSE smoke
+- [x] Playwright: landing scroll journey + dashboard E2E (inject alert → watch
       agent investigate → approve → see execution succeed)
-- [ ] `npm run build` clean for api + web
+- [x] `npm run build` clean for api + web
 
-### M10 — Ship
-- [ ] README.md (descriptive: what/how/stack/architecture diagram/runbook)
-- [ ] docs/ARCHITECTURE.md deep-dive
-- [ ] GitHub repo via MCP, push granular history
-- [ ] Final verification pass (build + tests green)
+### M10 — ✅ Ship
+- [x] README.md (descriptive: what/how/stack/architecture diagram/runbook)
+- [x] docs/ARCHITECTURE.md deep-dive
+- [x] GitHub repo via MCP, push granular history
+- [x] Final verification pass (build + tests green)
 
 ## 3 · Risk Register
 - Node 26 + Vite/Tailwind edge cases → pin versions, verify early.
