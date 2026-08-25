@@ -48,10 +48,13 @@ const webhookSchema = z.object({
   name: z.string().min(1).optional(),
   alertname: z.string().min(1).optional(),
   service: z.string().min(1).optional(),
-  severity: z.enum(["critical", "warning", "info"]).optional(),
+  severity: z.string().optional(),
   summary: z.string().optional(),
   description: z.string().optional(),
-});
+})
+  .refine((b) => (b.alerts?.length ?? 0) > 0 || !!b.name || !!b.alertname, {
+    message: "payload must contain an 'alerts' array or a generic 'name'/'alertname' field",
+  });
 
 const normalizeSeverity = (s: string | undefined): Severity => {
   const v = (s ?? "").toLowerCase();

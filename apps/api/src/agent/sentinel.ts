@@ -105,8 +105,10 @@ export class SentinelBrain implements LLMAdapter {
     if (!tools.has("query_runbooks")) {
       const logText = tools.get("fetch_logs") ?? "";
       const match = matchScenario(alert, logText);
+      // Query like a responder would phrase it: alert identity + symptom
+      // sentence. Natural phrasing discriminates better than keyword soup.
       const query = match
-        ? `${match.scenario.keywords.join(" ")} ${match.scenario.alertName}`
+        ? `${match.scenario.alertName}: ${match.scenario.summary}`
         : `${alert?.name ?? ""} ${alert?.summary ?? ""}`;
       return {
         text: `Impact confirmed via metrics. Querying internal runbooks and post-mortems for the documented response.`,

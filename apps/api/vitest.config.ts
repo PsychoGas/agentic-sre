@@ -8,4 +8,10 @@ export default defineConfig({
     pool: "forks",
     poolOptions: { forks: { singleFork: true } },
   },
+  server: {
+    deps: {
+      // vitest's builtin list predates node:sqlite
+      external: [/^node:/],
+    },
+  },
 });

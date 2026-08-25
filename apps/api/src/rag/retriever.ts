@@ -51,6 +51,26 @@ function tokenize(text: string): string[] {
     .map((t) => (t.length > 5 && t.endsWith("s") ? t.slice(0, -1) : t)); // cheap plural fold
 }
 
+/**
+ * Field-weighted term frequencies: document title and section heading terms
+ * count double versus body text. This is what stops a body-level word like
+ * "queue" in an unrelated runbook from outranking a true title match.
+ */
+function weightedTf(docTitle: string, heading: string, text: string): { tf: Map<string, number>; len: number } {
+  const tf = new Map<string, number>();
+  let len = 0;
+  const add = (s: string, w: number) => {
+    for (const t of tokenize(s)) {
+      tf.set(t, (tf.get(t) ?? 0) + w);
+      len += w;
+    }
+  };
+  add(docTitle, 2);
+  add(heading, 2);
+  add(text, 1);
+  return { tf, len };
+}
+
 function expand(terms: string[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const t of terms) {
@@ -88,31 +108,33 @@ export function chunkMarkdown(docPath: string, raw: string): Omit<RunbookChunk, 
   }
   flush();
 
-  // Merge tiny sections into neighbors; split giant ones on paragraph breaks.
+  // Merge tiny sections into neighbors; split giant ones on line budget.
   const chunks: Omit<RunbookChunk, "id">[] = [];
   const MAX = 900;
+  const MIN = 24;
+  let carryHeading: string | null = null;
+  let carryBody: string[] = [];
+
+  const emit = (heading: string, lines: string[]) => {
+    const text = lines.join("\n").trim();
+    if (!text) return;
+    chunks.push({ docPath, docTitle: title, heading: heading || title, text, tokens: tokenize(text).length });
+  };
+
   for (const s of sections) {
-    let buf: string[] = [];
-    const push = () => {
-      const text = buf.join("\n").trim();
-      if (text.length >= 40) {
-        chunks.push({
-          docPath,
-          docTitle: title,
-          heading: s.heading || title,
-          text,
-          tokens: tokenize(text).length,
-        });
-      }
-      buf = [];
-    };
-    for (const ln of s.body) {
-      buf.push(ln);
-      if (buf.join("\n").length > MAX) push();
+    const joined = s.body.join("\n").trim();
+    if (joined.length < MIN) {
+      // Micro-section: carry forward into an overflow chunk so no knowledge is lost.
+      if (carryBody.length === 0) carryHeading = s.heading || carryHeading;
+      carryBody.push(`${s.heading ? `### ${s.heading}` : ""}`.trim(), joined);
+      continue;
     }
-    push();
+    emit(s.heading || title, s.body);
   }
-  return chunks;
+  if (carryBody.some((l) => l.trim())) {
+    emit(carryHeading ?? `${title} — notes`, carryBody);
+  }
+  return chunks.filter((c) => c.text.length > 0);
 }
 
 /* ────────────────────────── The index ─────────────────────────── */
@@ -148,11 +170,9 @@ export class RagIndex {
         const p = pieces[i];
         if (!p) continue;
         const id = `${rel}#${i}`;
-        const terms = tokenize(`${p.heading} ${p.text}`);
-        const tf = new Map<string, number>();
-        for (const t of terms) tf.set(t, (tf.get(t) ?? 0) + 1);
+        const { tf, len } = weightedTf(p.docTitle, p.heading, p.text);
         const chunk: RunbookChunk = { id, ...p };
-        this.entries.push({ chunk, tf, normTokens: Math.max(terms.length, 1) });
+        this.entries.push({ chunk, tf, normTokens: Math.max(len, 1) });
         db.prepare(
           "INSERT OR REPLACE INTO rag_chunks (id, doc_path, doc_title, heading, text, terms_json, updated_at) VALUES (?,?,?,?,?,?,?)",
         ).run(id, p.docPath, p.docTitle, p.heading, p.text, JSON.stringify([...tf.keys()]), now);
@@ -191,9 +211,7 @@ export class RagIndex {
     this.df.clear();
     this.docs.clear();
     for (const r of rows) {
-      const terms = tokenize(`${r.heading} ${r.text}`);
-      const tf = new Map<string, number>();
-      for (const t of terms) tf.set(t, (tf.get(t) ?? 0) + 1);
+      const { tf, len } = weightedTf(r.doc_title, r.heading, r.text);
       this.entries.push({
         chunk: {
           id: r.id,
@@ -201,10 +219,10 @@ export class RagIndex {
           docTitle: r.doc_title,
           heading: r.heading,
           text: r.text,
-          tokens: terms.length,
+          tokens: Math.round(len),
         },
         tf,
-        normTokens: Math.max(terms.length, 1),
+        normTokens: Math.max(len, 1),
       });
       const d = this.docs.get(r.doc_path) ?? {
         path: r.doc_path, title: r.doc_title, chunks: 0, updatedAt: new Date().toISOString(),
@@ -265,7 +283,15 @@ export class RagIndex {
       }
     }
 
-    scored.sort((x, y) => y.bm25 * 0.8 + y.cosine * 0.2 - (x.bm25 * 0.8 + x.cosine * 0.2));
+    // Remediation docs outrank historical post-mortems at similar relevance:
+    // during an active incident you need "what do I do" before "why it happened".
+    const typeBoost = (path: string) => (path.startsWith("runbooks/") ? 1.08 : 1);
+    scored.sort(
+      (x, y) =>
+        y.bm25 * 0.8 * typeBoost(y.e.chunk.docPath) +
+        y.cosine * 0.2 -
+        (x.bm25 * 0.8 * typeBoost(x.e.chunk.docPath) + x.cosine * 0.2),
+    );
     return scored.slice(0, k).map(({ e, bm25 }) => ({
       chunkId: e.chunk.id,
       docPath: e.chunk.docPath,
