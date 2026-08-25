@@ -67,10 +67,16 @@ export const incidentStore = {
 };
 
 export const stepStore = {
-  add(incidentId: string, step: AgentStep): void {
+  add(incidentId: string, step: AgentStep): number {
+    // Monotonic per-incident index so retries/failovers stay chronological.
+    const row = db
+      .prepare("SELECT COALESCE(MAX(idx), -1) + 1 AS next FROM agent_steps WHERE incident_id=?")
+      .get(incidentId) as { next: number };
+    const idx = row.next;
     db.prepare(
       "INSERT INTO agent_steps (incident_id, idx, kind, title, detail, tool_name, tool_args_json, duration_ms, at) VALUES (?,?,?,?,?,?,?,?,?)",
-    ).run(incidentId, step.index, step.kind, step.title, step.detail, step.toolName ?? null, step.toolArgs ? JSON.stringify(step.toolArgs) : null, step.durationMs ?? null, step.at);
+    ).run(incidentId, idx, step.kind, step.title, step.detail, step.toolName ?? null, step.toolArgs ? JSON.stringify(step.toolArgs) : null, step.durationMs ?? null, step.at);
+    return idx;
   },
 
   listFor(incidentId: string): AgentStep[] {

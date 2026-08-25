@@ -16,7 +16,7 @@ import { incidentStore, stepStore, proposalStore, executionStore } from "./persi
 import { audit } from "./persist/db.js";
 import { hub } from "./events/hub.js";
 import { world, newId } from "./fleet/world.js";
-import { config, resolveProvider } from "./config.js";
+import { config, providerChain, type ProviderConfig } from "./config.js";
 import { makeAdapter } from "./agent/llm.js";
 import { SentinelBrain } from "./agent/sentinel.js";
 import { AgentRunner } from "./agent/loop.js";
@@ -59,16 +59,41 @@ export const pipeline = {
     const incident = incidentStore.get(incidentId);
     if (!incident) return;
 
-    const cfg = resolveProvider();
-    let adapter;
-    try {
-      adapter = makeAdapter(cfg) ?? new SentinelBrain();
-    } catch {
-      adapter = new SentinelBrain();
+    // Provider failover chain: try each remote brain in order; the
+    // deterministic Sentinel engine is the always-available last resort.
+    const chain = providerChain();
+    const attempts: string[] = [];
+    let outcome = null;
+
+    for (const cfg of chain) {
+      const adapter = makeAdapter(cfg) ?? new SentinelBrain();
+      try {
+        const attempt = await new AgentRunner(adapter).investigate(incident);
+        if (attempt.proposal || adapter.id === "sentinel") {
+          outcome = attempt;
+          break;
+        }
+        attempts.push(`${adapter.id}: ${attempt.error ?? "no proposal"}`);
+        // Non-sentinel brains can fail (rate limits, unparsable output) —
+        // persist their partial trace so the UI shows the attempt.
+        for (const step of attempt.steps) {
+          stepStore.add(incidentId, step);
+          hub.emit("agent.step", { incidentId, step });
+        }
+        console.warn(`[pipeline] ${incidentId} failover from ${adapter.id}: ${attempt.error}`);
+      } catch (err) {
+        attempts.push(`${adapter.id}: ${(err as Error).message}`);
+        console.warn(`[pipeline] ${incidentId} provider ${adapter.id} crashed:`, err);
+      }
     }
 
-    const runner = new AgentRunner(adapter);
-    const outcome = await runner.investigate(incident);
+    if (!outcome) {
+      incidentStore.setStatus(incidentId, "failed");
+      const failed = incidentStore.get(incidentId)!;
+      audit("agent", "investigation.failed", incidentId, { error: attempts.join(" | ") });
+      hub.emit("incident.updated", { incident: failed });
+      return;
+    }
 
     for (const step of outcome.steps) {
       stepStore.add(incidentId, step);
@@ -78,7 +103,7 @@ export const pipeline = {
     if (!outcome.proposal) {
       incidentStore.setStatus(incidentId, "failed");
       const failed = incidentStore.get(incidentId)!;
-      audit("agent", "investigation.failed", incidentId, { error: outcome.error });
+      audit("agent", "investigation.failed", incidentId, { error: outcome.error ?? "unknown" });
       hub.emit("incident.updated", { incident: failed });
       return;
     }

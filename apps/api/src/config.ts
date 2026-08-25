@@ -39,33 +39,48 @@ export const config = {
   version: "1.0.0",
 };
 
-export function resolveProvider(): ProviderConfig {
-  const geminiKey = process.env.GEMINI_API_KEY ?? "";
-  const groqKey = process.env.GROQ_API_KEY ?? "";
-  const pref = config.providerPref;
+const SENTINEL_CFG: ProviderConfig = {
+  id: "sentinel",
+  label: "Sentinel Engine (deterministic)",
+  baseUrl: "",
+  apiKey: "",
+  model: "sentinel-engine@1",
+};
 
-  const gemini: ProviderConfig = {
-    id: "gemini",
-    label: "Google Gemini",
-    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-    apiKey: geminiKey,
-    model: config.geminiModel,
-  };
-  const groq: ProviderConfig = {
-    id: "groq",
-    label: "Groq",
-    baseUrl: "https://api.groq.com/openai/v1",
-    apiKey: groqKey,
-    model: config.groqModel,
-  };
-
-  switch (pref) {
-    case "gemini": return gemini;
-    case "groq": return groq;
-    case "sentinel": return { id: "sentinel", label: "Sentinel Engine (deterministic)", baseUrl: "", apiKey: "", model: "sentinel-engine@1" };
-    default:
-      if (geminiKey) return gemini;
-      if (groqKey) return groq;
-      return { id: "sentinel", label: "Sentinel Engine (deterministic)", baseUrl: "", apiKey: "", model: "sentinel-engine@1" };
+function availableRemote(): ProviderConfig[] {
+  const out: ProviderConfig[] = [];
+  if (process.env.GEMINI_API_KEY) {
+    out.push({
+      id: "gemini",
+      label: "Google Gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+      apiKey: process.env.GEMINI_API_KEY,
+      model: config.geminiModel,
+    });
   }
+  if (process.env.GROQ_API_KEY) {
+    out.push({
+      id: "groq",
+      label: "Groq",
+      baseUrl: "https://api.groq.com/openai/v1",
+      apiKey: process.env.GROQ_API_KEY,
+      model: config.groqModel,
+    });
+  }
+  return out;
+}
+
+/** Ordered provider chain for an investigation (remote first, sentinel last). */
+export function providerChain(): ProviderConfig[] {
+  const pref = config.providerPref;
+  if (pref === "sentinel") return [SENTINEL_CFG];
+  const remote = availableRemote();
+  if (pref !== "auto") {
+    remote.sort((a, b) => (a.id === pref ? -1 : b.id === pref ? 1 : 0));
+  }
+  return [...remote, SENTINEL_CFG];
+}
+
+export function resolveProvider(): ProviderConfig {
+  return providerChain()[0] ?? SENTINEL_CFG;
 }

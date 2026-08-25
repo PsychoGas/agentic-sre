@@ -46,7 +46,11 @@ export class OpenAICompatAdapter implements LLMAdapter {
   }
 
   async complete(messages: ChatMessage[], tools: ToolSpec[]): Promise<CompletionResult> {
-    const body = {
+    return this.doComplete(this.buildBody(messages, tools), 0);
+  }
+
+  private buildBody(messages: ChatMessage[], tools: ToolSpec[]) {
+    return {
       model: this.cfg.model,
       messages: messages.map((m) =>
         m.role === "assistant"
@@ -75,7 +79,12 @@ export class OpenAICompatAdapter implements LLMAdapter {
         : undefined,
       max_tokens: 4096,
     };
+  }
 
+  private async doComplete(
+    body: unknown,
+    attempt: number,
+  ): Promise<CompletionResult> {
     const res = await fetch(`${this.cfg.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
@@ -88,6 +97,14 @@ export class OpenAICompatAdapter implements LLMAdapter {
 
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
+      // Transient upstream pressure (rate limits, load shedding): back off
+      // once honoring Retry-After when present, then give up.
+      if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+        const ra = Number(res.headers.get("retry-after") ?? "");
+        const waitMs = Math.min(Number.isFinite(ra) ? ra * 1000 : 6000, 22_000);
+        await new Promise((r) => setTimeout(r, waitMs));
+        return this.doComplete(body, 1);
+      }
       throw new Error(`${this.cfg.label} API ${res.status}: ${errText.slice(0, 300)}`);
     }
     const data = (await res.json()) as {
