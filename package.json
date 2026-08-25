@@ -1,0 +1,17 @@
+{
+  "name": "agentic-sre",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SENTINEL — Agentic Site Reliability Engineer: autonomous alert investigation with RAG over runbooks and human-in-the-loop fix approval.",
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev:api": "npm run dev -w @sentinel/api",
+    "dev:web": "npm run dev -w @sentinel/web",
+    "build": "npm run build -w @sentinel/shared && npm run build -w @sentinel/api && npm run build -w @sentinel/web",
+    "test": "npm test -w @sentinel/api && npm test -w @sentinel/web",
+    "test:e2e": "npm run e2e -w @sentinel/web"
+  },
+  "engines": { "node": ">=22" },
+  "license": "MIT"
+}
